@@ -506,6 +506,18 @@ class TestErrorTree(TestCase):
         tree = exceptions.ErrorTree([])
         self.assertEqual(repr(tree), "<ErrorTree (0 total errors)>")
 
+    def test_false_subschema_errors_are_placed_under_their_property(self):
+        schema = {"properties": {"foo": False, "bar": {"type": "string"}}}
+        errors = _LATEST_VERSION(schema).iter_errors({"foo": 1, "bar": 2})
+
+        tree = exceptions.ErrorTree(errors)
+
+        self.assertEqual(set(tree), {"foo", "bar"})
+        self.assertEqual(
+            tree["foo"].errors[None].message,
+            "False schema does not allow 1",
+        )
+
 
 class TestErrorInitReprStr(TestCase):
     def make_error(self, **kwargs):

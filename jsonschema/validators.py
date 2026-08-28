@@ -404,13 +404,18 @@ def create(
             if schema is True:
                 return
             elif schema is False:
-                yield exceptions.ValidationError(
+                error = exceptions.ValidationError(
                     f"False schema does not allow {instance!r}",
                     validator=None,
                     validator_value=None,
                     instance=instance,
                     schema=schema,
                 )
+                if path is not None:
+                    error.path.appendleft(path)
+                if schema_path is not None:
+                    error.schema_path.appendleft(schema_path)
+                yield error
                 return
 
             if self._ref_resolver is not None:

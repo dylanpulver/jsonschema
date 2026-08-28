@@ -1598,6 +1598,71 @@ class TestValidationErrorDetails(TestCase):
             ),
         )
 
+    def test_false_subschema_in_properties(self):
+        schema = {"properties": {"foo": False}}
+        validator = validators.Draft202012Validator(schema)
+        error, = validator.iter_errors({"foo": 1})
+
+        self.assertEqual(error.path, deque(["foo"]))
+        self.assertEqual(error.relative_path, deque(["foo"]))
+        self.assertEqual(error.absolute_path, deque(["foo"]))
+        self.assertEqual(error.json_path, "$.foo")
+
+        self.assertEqual(error.schema_path, deque(["properties", "foo"]))
+        self.assertEqual(
+            error.absolute_schema_path, deque(["properties", "foo"]),
+        )
+
+    def test_false_subschema_in_patternProperties(self):
+        schema = {"patternProperties": {"^x-": False}}
+        validator = validators.Draft202012Validator(schema)
+        error, = validator.iter_errors({"x-foo": 1})
+
+        self.assertEqual(error.absolute_path, deque(["x-foo"]))
+        self.assertEqual(error.json_path, "$['x-foo']")
+        self.assertEqual(
+            error.absolute_schema_path, deque(["patternProperties", "^x-"]),
+        )
+
+    def test_false_subschema_in_prefixItems(self):
+        schema = {"prefixItems": [True, False]}
+        validator = validators.Draft202012Validator(schema)
+        error, = validator.iter_errors([1, 2])
+
+        self.assertEqual(error.absolute_path, deque([1]))
+        self.assertEqual(error.json_path, "$[1]")
+        self.assertEqual(
+            error.absolute_schema_path, deque(["prefixItems", 1]),
+        )
+
+    def test_false_subschema_in_allOf(self):
+        schema = {"allOf": [True, False]}
+        validator = validators.Draft202012Validator(schema)
+        error, = validator.iter_errors(1)
+
+        self.assertEqual(error.absolute_path, deque())
+        self.assertEqual(error.absolute_schema_path, deque(["allOf", 1]))
+
+    def test_false_subschema_in_then(self):
+        schema = {"if": {"type": "integer"}, "then": False}
+        validator = validators.Draft202012Validator(schema)
+        error, = validator.iter_errors(1)
+
+        self.assertEqual(error.absolute_path, deque())
+        self.assertEqual(error.absolute_schema_path, deque(["then"]))
+
+    def test_false_subschema_nested(self):
+        schema = {"properties": {"foo": {"properties": {"bar": False}}}}
+        validator = validators.Draft202012Validator(schema)
+        error, = validator.iter_errors({"foo": {"bar": 1}})
+
+        self.assertEqual(error.absolute_path, deque(["foo", "bar"]))
+        self.assertEqual(error.json_path, "$.foo.bar")
+        self.assertEqual(
+            error.absolute_schema_path,
+            deque(["properties", "foo", "properties", "bar"]),
+        )
+
 
 class MetaSchemaTestsMixin:
     # TODO: These all belong upstream
